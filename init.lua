@@ -99,6 +99,46 @@ vim.g.neovide_refresh_rate = 60
 vim.g.neovide_refresh_rate_idle = 5
 vim.g.neovide_no_idle = false
 
+-- teste imagem
+-- Abrir imagens no visualizador padrão do sistema
+local image_extensions = {
+    png = true,
+    jpg = true,
+    jpeg = true,
+    gif = true,
+    webp = true,
+    bmp = true,
+    svg = true,
+    ico = true,
+    tiff = true,
+    tif = true,
+    avif = true,
+    heic = true,
+}
+
+vim.api.nvim_create_autocmd("BufReadCmd", {
+    pattern = "*",
+    callback = function(args)
+        local file = args.file
+        local extension = file:match("%.([^%.]+)$")
+
+        if not extension or not image_extensions[extension:lower()] then
+            return
+        end
+
+        vim.schedule(function()
+            vim.fn.jobstart({
+                "xdg-open",
+                file,
+            }, {
+                detach = true,
+            })
+
+            vim.cmd("bdelete!")
+        end)
+    end,
+})
+
 local watchers = {}
 
 local function unwatch(buf)
