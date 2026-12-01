@@ -117,19 +117,16 @@ local image_extensions = {
 }
 
 vim.api.nvim_create_autocmd("BufReadCmd", {
-    pattern = "*",
+    pattern = {
+        "*.png", "*.jpg", "*.jpeg", "*.gif",
+        "*.webp", "*.bmp", "*.svg", "*.ico",
+        "*.tiff", "*.tif", "*.avif", "*.heic",
+    },
     callback = function(args)
-        local file = args.file
-        local extension = file:match("%.([^%.]+)$")
-
-        if not extension or not image_extensions[extension:lower()] then
-            return
-        end
-
         vim.schedule(function()
             vim.fn.jobstart({
                 "xdg-open",
-                file,
+                args.file,
             }, {
                 detach = true,
             })
@@ -1789,6 +1786,11 @@ local function post_install_setup()
     vim.cmd('hi statusline guibg=NONE')
 
     -- Keymaps globais
+
+    vim.keymap.set('n', '<M-q>', ':qa!<CR>', {
+        desc = 'Exit All',
+    })
+
     vim.keymap.set('n', '<leader>ww', ':write<CR>', {
         desc = 'Write file',
     })
