@@ -101,20 +101,6 @@ vim.g.neovide_no_idle = false
 
 -- teste imagem
 -- Abrir imagens no visualizador padrão do sistema
-local image_extensions = {
-    png = true,
-    jpg = true,
-    jpeg = true,
-    gif = true,
-    webp = true,
-    bmp = true,
-    svg = true,
-    ico = true,
-    tiff = true,
-    tif = true,
-    avif = true,
-    heic = true,
-}
 
 vim.api.nvim_create_autocmd("BufReadCmd", {
     pattern = {
@@ -3527,6 +3513,7 @@ end
 
 function ColorMyPencils(color)
     -- color = color or "alabaster"
+    --color = color or "quiet"
 
     local ok = pcall(vim.cmd.colorscheme, color)
     if not ok then
@@ -3534,34 +3521,39 @@ function ColorMyPencils(color)
     end
 
     --dark()
-    gruber()
+    --gruber()
     --reverse()
     --modus()
-    --light()
+    light()
     --light2()
     --font_lock_mode()
     remove_all_italics()
 
-    vim.api.nvim_set_hl(0, "TabLine", { bg = "none" })
-    vim.api.nvim_set_hl(0, "TabLineFill", { bg = "none" })
-    vim.api.nvim_set_hl(0, "WinSeparator", { bg = "none" })
-    vim.api.nvim_set_hl(0, "EndOfBuffer", { bg = "none" })
-    vim.api.nvim_set_hl(0, "Pmenu", { bg = "none" })
-    vim.api.nvim_set_hl(0, "SignColumn", { bg = "none" })
-    vim.api.nvim_set_hl(0, "FoldColumn", { bg = "none" })
-    vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
-    vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
-    vim.api.nvim_set_hl(0, "LineNr", { fg = "#393939" })
-    vim.api.nvim_set_hl(0, "MsgArea", { bg = "none" })
-    vim.api.nvim_set_hl(0, "TabSep", { fg = "#555555" })
-    vim.api.nvim_set_hl(0, "WinBar", { bg = "none" })
-    vim.api.nvim_set_hl(0, "WinBarNC", { bg = "none" })
-    vim.api.nvim_set_hl(0, "TabLineSel", { bold = true, fg = "#e5c07b" })
+    vim.api.nvim_set_hl(0, "Cursor", { fg = "#1e1e2e", bg = "#ff8800" })
+    vim.api.nvim_set_hl(0, "lCursor", { fg = "#1e1e2e", bg = "#ff8800" })
+    -- vim.api.nvim_set_hl(0, "TabLine", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "TabLineFill", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "WinSeparator", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "EndOfBuffer", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "Pmenu", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "SignColumn", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "FoldColumn", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "LineNr", { fg = "#393939" })
+    -- vim.api.nvim_set_hl(0, "MsgArea", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "TabSep", { fg = "#555555" })
+    -- vim.api.nvim_set_hl(0, "WinBar", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "WinBarNC", { bg = "none" })
+    -- vim.api.nvim_set_hl(0, "TabLineSel", { bold = true, fg = "#e5c07b" })
 
     -- local float_bg = "#1e1e1e"
     -- vim.api.nvim_set_hl(0, "NormalFloat", { bg = float_bg })
     -- vim.api.nvim_set_hl(0, "FloatBorder", { bg = float_bg })
     -- vim.api.nvim_set_hl(0, "Pmenu", { bg = float_bg })
+    --
+
+    vim.opt.guicursor = "n-v-c:block-Cursor/lCursor,i:ver25-Cursor/lCursor,r-cr:hor20-Cursor/lCursor"
 end
 
 ColorMyPencils()
