@@ -1263,6 +1263,8 @@ require('packer').startup(function(use)
 
     use 'flaviodelgrosso/min-theme.nvim'
 
+    use 'OXY2DEV/markview.nvim'
+
     use {
         'esmuellert/codediff.nvim',
         cmd = 'CodeDiff',
@@ -3553,7 +3555,8 @@ function ColorMyPencils(color)
     -- vim.api.nvim_set_hl(0, "Pmenu", { bg = float_bg })
     --
 
-    vim.opt.guicursor = "n-v-c:block-Cursor/lCursor,i:ver25-Cursor/lCursor,r-cr:hor20-Cursor/lCursor"
+    --vim.opt.guicursor = "n-v-c:block-Cursor/lCursor,i:ver25-Cursor/lCursor,r-cr:hor20-Cursor/lCursor"
+    vim.opt.guicursor = "n-v-c:block-Cursor/lCursor,i:block-Cursor/lCursor,r-cr:block-Cursor/lCursor"
 end
 
 ColorMyPencils()
