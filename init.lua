@@ -1199,34 +1199,306 @@ end
 require('packer').startup(function(use)
     use 'wbthomason/packer.nvim'
 
+    use { 'nvim-lua/plenary.nvim', opt = true, module = 'plenary' }
+    use { 'nvim-tree/nvim-web-devicons', opt = true, module = 'nvim-web-devicons' }
+
     use {
         'ibhagwan/fzf-lua',
+        opt = true,
+        cmd = 'FzfLua',
+        module = 'fzf-lua',
         requires = { 'nvim-lua/plenary.nvim' },
+        config = function()
+            require('fzf-lua').setup({
+                winopts = {
+                    height = 0.75,
+                    width = 0.70,
+                    row = 0.5,
+                    col = 0.5,
+                    border = "rounded",
+                    preview = { delay = 150 },
+                },
+                previewers = {
+                    builtin = {
+                        syntax_limit_b = 1024 * 100,
+                        extensions = {
+                            ["png"]  = { "chafa", "{file}" },
+                            ["jpg"]  = { "chafa", "{file}" },
+                            ["jpeg"] = { "chafa", "{file}" },
+                            ["gif"]  = { "chafa", "{file}" },
+                            ["webp"] = { "chafa", "{file}" },
+                            ["svg"]  = { "chafa", "{file}" },
+                        },
+                    },
+                },
+                files = {
+                    prompt = 'Files❯ ',
+                    file_icons = true,
+                    git_icons = false,
+                    cmd = "find . \\( -name .git -o -name node_modules -o -name dist -o -name build"
+                        .. " -o -name __pycache__ -o -name .venv -o -name .cache \\) -prune"
+                        .. " -o -type f -printf '%P\\n'",
+                },
+                grep = {
+                    prompt = 'Grep❯ ',
+                    file_icons = true,
+                    git_icons = false,
+                    grep_opts = "--binary-files=without-match --line-number --recursive --color=auto"
+                        .. " --perl-regexp"
+                        .. " --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist"
+                        .. " --exclude-dir=build --exclude-dir=__pycache__ --exclude-dir=.venv"
+                        .. " --exclude-dir=.cache -e",
+                },
+            })
+        end,
     }
 
     use {
         'williamboman/mason.nvim',
         tag = 'v1.10.0',
+        opt = true,
+        cmd = { 'Mason', 'MasonInstall', 'MasonUninstall', 'MasonUpdate', 'MasonLog' },
+        module = 'mason',
+        config = function()
+            require("mason").setup()
+        end,
     }
 
     use {
         'nvim-treesitter/nvim-treesitter',
+        event = { 'BufReadPre', 'BufNewFile' },
         run = function()
             require('nvim-treesitter.install').update({ with_sync = true })
         end,
+        config = function()
+            pcall(function()
+                require('nvim-treesitter.configs').setup({
+                    ensure_installed = {
+                        "lua",
+                        "vim",
+                        "vimdoc",
+                        "bash",
+                        "json",
+                        "javascript",
+                        "typescript",
+                        "html",
+                        "css",
+                        "markdown",
+                        "elixir",
+                        "python",
+                    },
+                    highlight = {
+                        enable = true,
+                        disable = ts_disable,
+                    },
+                    indent = {
+                        enable = true,
+                        disable = ts_disable,
+                    },
+                    sync_install = false,
+                    auto_install = true,
+                })
+            end)
+        end,
     }
 
-    use 'mbbill/undotree'
-    use 'tpope/vim-fugitive'
-    use 'neovim/nvim-lspconfig'
+    use { 'mbbill/undotree', opt = true, cmd = 'UndotreeToggle' }
+    use {
+        'tpope/vim-fugitive',
+        opt = true,
+        cmd = { 'Git', 'G', 'Gdiffsplit', 'Gread', 'Gwrite', 'Ggrep', 'GMove', 'GDelete', 'GBrowse', 'Gclog' },
+    }
+
+    use {
+        'williamboman/mason-lspconfig.nvim',
+        tag = 'v1.0.0',
+        opt = true,
+        module = 'mason-lspconfig',
+        requires = { 'williamboman/mason.nvim' },
+    }
+
+    use {
+        'neovim/nvim-lspconfig',
+        opt = true,
+        event = { 'BufReadPre', 'BufNewFile' },
+        config = function()
+            vim.cmd('packadd mason.nvim')
+            vim.cmd('packadd mason-lspconfig.nvim')
+
+            require("mason-lspconfig").setup({
+                ensure_installed = {
+                    "lua_ls",
+                    "pyright",
+                    "vtsls",
+                },
+                automatic_installation = true,
+            })
+
+            local lspconfig = require("lspconfig")
+            local capabilities = require('blink.cmp').get_lsp_capabilities()
+
+            require("mason-lspconfig").setup_handlers({
+                function(server_name)
+                    lspconfig[server_name].setup({
+                        capabilities = capabilities,
+                    })
+                end,
+
+                ["lua_ls"] = function()
+                    lspconfig.lua_ls.setup({
+                        capabilities = capabilities,
+                        settings = {
+                            Lua = {
+                                diagnostics = {
+                                    globals = { "vim" },
+                                },
+                                workspace = {
+                                    checkThirdParty = false,
+                                    library = {
+                                        vim.env.VIMRUNTIME,
+                                    },
+                                },
+                                telemetry = {
+                                    enable = false,
+                                },
+                            },
+                        },
+                    })
+                end,
+
+                ["pyright"] = function()
+                    lspconfig.pyright.setup({
+                        capabilities = capabilities,
+                        settings = {
+                            python = {
+                                analysis = {
+                                    typeCheckingMode = "basic",
+                                    autoSearchPaths = true,
+                                    useLibraryCodeForTypes = true,
+                                },
+                            },
+                        },
+                    })
+                end,
+
+                ["vtsls"] = function()
+                    lspconfig.vtsls.setup({
+                        capabilities = capabilities,
+                        settings = {
+                            typescript = {
+                                inlayHints = {
+                                    includeInlayParameterNameHints = 'all',
+                                    includeInlayParameterNameHintsWhenArgumentMatchesName = false,
+                                    includeInlayFunctionParameterTypeHints = true,
+                                    includeInlayVariableTypeHints = true,
+                                    includeInlayPropertyDeclarationTypeHints = true,
+                                    includeInlayFunctionLikeReturnTypeHints = true,
+                                    includeInlayEnumMemberValueHints = true,
+                                },
+                            },
+                            javascript = {
+                                inlayHints = {
+                                    includeInlayParameterNameHints = 'all',
+                                    includeInlayParameterNameHintsWhenArgumentMatchesName = false,
+                                    includeInlayFunctionParameterTypeHints = true,
+                                    includeInlayVariableTypeHints = true,
+                                    includeInlayPropertyDeclarationTypeHints = true,
+                                    includeInlayFunctionLikeReturnTypeHints = true,
+                                    includeInlayEnumMemberValueHints = true,
+                                },
+                            },
+                        },
+                    })
+                end,
+            })
+        end,
+    }
 
     use {
         'saghen/blink.cmp',
         tag = 'v1.10.1',
+        opt = true,
+        event = { 'InsertEnter', 'CmdlineEnter' },
+        module = 'blink.cmp',
         requires = { 'rafamadriz/friendly-snippets' },
+        config = function()
+            require('blink.cmp').setup({
+                keymap = {
+                    preset = 'default',
+                    ['<C-Space>'] = { 'show', 'show_documentation', 'hide_documentation' },
+                    ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
+                    ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+                    ['<C-n>'] = { 'select_next', 'fallback' },
+                    ['<C-p>'] = { 'select_prev', 'fallback' },
+                    ['<C-e>'] = { 'hide' },
+                    ['<C-y>'] = { 'accept' },
+                },
+
+                completion = {
+                    documentation = {
+                        auto_show = false,
+                    },
+                    menu = {
+                        auto_show = true,
+                        draw = {
+                            columns = { { "label", "label_description", gap = 1 } },
+                        },
+                    },
+                    list = {
+                        max_items = 10,
+                        selection = {
+                            preselect = false,
+                            auto_insert = true,
+                        },
+                    },
+                },
+
+                sources = {
+                    default = { 'lsp', 'path', 'snippets', 'buffer' },
+                    providers = {
+                        lsp = {
+                            name = 'LSP',
+                            module = 'blink.cmp.sources.lsp',
+                            score_offset = 100,
+                        },
+                        path = {
+                            name = 'Path',
+                            module = 'blink.cmp.sources.path',
+                            score_offset = 10,
+                            opts = {
+                                trailing_slash = false,
+                            },
+                        },
+                        buffer = {
+                            name = 'Buffer',
+                            module = 'blink.cmp.sources.buffer',
+                            score_offset = 5,
+                        },
+                        snippets = {
+                            name = 'Snippets',
+                            module = 'blink.cmp.sources.snippets',
+                            score_offset = 15,
+                        },
+                    },
+                },
+
+                snippets = {
+                    preset = 'default',
+                },
+
+                fuzzy = {
+                    implementation = 'prefer_rust_with_warning',
+                },
+            })
+        end,
     }
 
-    use 'theprimeagen/harpoon'
+    use {
+        'theprimeagen/harpoon',
+        opt = true,
+        module = { 'harpoon', 'harpoon.mark', 'harpoon.ui' },
+    }
+
     use {
         'sindrets/diffview.nvim',
         cmd = { 'DiffviewOpen', 'DiffviewFileHistory' },
@@ -1241,29 +1513,178 @@ require('packer').startup(function(use)
         end,
     }
 
-    use { 'folke/zen-mode.nvim' }
-    use { 'eero-lehtinen/oklch-color-picker.nvim' }
+    use {
+        'folke/zen-mode.nvim',
+        opt = true,
+        cmd = 'ZenMode',
+        config = function()
+            require("zen-mode").setup({
+                plugins = {
+                    options = { laststatus = 0 },
+                    tmux = true,
+                    kitty = { enabled = false, font = "+4" },
+                    alacritty = { enabled = true, font = "18" },
+                },
+            })
+        end,
+    }
 
-    use "folke/which-key.nvim"
+    use {
+        'eero-lehtinen/oklch-color-picker.nvim',
+        opt = true,
+        module = 'oklch-color-picker',
+        cmd = 'ColorPickOklch',
+        ft = { 'css', 'scss', 'sass', 'less', 'html', 'javascript', 'typescript', 'javascriptreact', 'typescriptreact', 'vue', 'svelte', 'astro', 'lua' },
+        config = function()
+            require("oklch-color-picker").setup({
+                highlight_colors = { enable = true },
+                keymaps = { confirm = "<CR>" },
+            })
+        end,
+    }
+
+    use {
+        "folke/which-key.nvim",
+        opt = true,
+        module = 'which-key',
+    }
 
     use 'dchinmay2/alabaster.nvim'
 
-    use 'mg979/vim-visual-multi'
+    use {
+        'mg979/vim-visual-multi',
+        opt = true,
+        keys = { ';s', ';n', ';a', '<C-n>' },
+    }
 
     use {
         'nvim-tree/nvim-tree.lua',
+        opt = true,
+        cmd = { 'NvimTreeToggle', 'NvimTreeOpen', 'NvimTreeFocus', 'NvimTreeFindFile' },
         requires = { 'nvim-tree/nvim-web-devicons' },
+        config = function()
+            local api = require("nvim-tree.api")
+
+            local function editor_wins()
+                local wins = {}
+                for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+                    local buf = vim.api.nvim_win_get_buf(w)
+                    if vim.api.nvim_win_get_config(w).relative == ""
+                        and vim.bo[buf].filetype ~= "NvimTree"
+                        and vim.bo[buf].buftype == "" then
+                        table.insert(wins, w)
+                    end
+                end
+                return wins
+            end
+
+            local function open_keep_tree()
+                local node = api.tree.get_node_under_cursor()
+                if not node then return end
+
+                if node.nodes then
+                    api.node.open.edit()
+                    return
+                end
+
+                local wins = editor_wins()
+                local first = #wins == 0
+                    or (#wins == 1
+                        and vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(wins[1])) == ""
+                        and not vim.bo[vim.api.nvim_win_get_buf(wins[1])].modified)
+
+                if first then
+                    api.node.open.edit()
+                else
+                    table.sort(wins, function(a, b)
+                        return vim.api.nvim_win_get_position(a)[2] > vim.api.nvim_win_get_position(b)[2]
+                    end)
+                    vim.api.nvim_set_current_win(wins[1])
+                    vim.cmd("rightbelow vsplit " .. vim.fn.fnameescape(node.absolute_path))
+                end
+
+                api.tree.focus()
+            end
+
+            local function on_attach(bufnr)
+                api.config.mappings.default_on_attach(bufnr)
+
+                local function opts(desc)
+                    return {
+                        desc = "nvim-tree: " .. desc,
+                        buffer = bufnr,
+                        noremap = true,
+                        silent = true,
+                        nowait = true
+                    }
+                end
+
+                vim.keymap.set("n", "<CR>", open_keep_tree, opts("Open (1st normal, then right split)"))
+                vim.keymap.set("n", "<2-LeftMouse>", open_keep_tree, opts("Open (mouse)"))
+            end
+
+            require('nvim-tree').setup({
+                on_attach = on_attach,
+                disable_netrw = false,
+                hijack_netrw = false,
+                hijack_directories = {
+                    enable = false,
+                },
+                view = {
+                    width = 50,
+                    side = 'left',
+                },
+                filters = {
+                    dotfiles = false,
+                    git_ignored = false,
+                },
+                update_focused_file = {
+                    enable = true,
+                },
+            })
+        end,
     }
 
-    use 'stevearc/conform.nvim'
+    use {
+        'stevearc/conform.nvim',
+        opt = true,
+        event = 'BufWritePre',
+        cmd = 'ConformInfo',
+        module = 'conform',
+        config = function()
+            require('conform').setup({
+                formatters_by_ft = {
+                    python = { 'ruff_format' },
+                    javascript = { 'prettierd', 'prettier', stop_after_first = true },
+                    typescript = { 'prettierd', 'prettier', stop_after_first = true },
+                    javascriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+                    typescriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+                    json = { 'prettierd', 'prettier', stop_after_first = true },
+                    css = { 'prettierd', 'prettier', stop_after_first = true },
+                    lua = { 'stylua' },
+                },
+                format_on_save = {
+                    timeout_ms = 1500,
+                    lsp_format = 'fallback',
+                },
+            })
+        end,
+    }
 
-    use 'windwp/nvim-ts-autotag'
+    use {
+        'windwp/nvim-ts-autotag',
+        opt = true,
+        event = 'InsertEnter',
+        config = function()
+            require('nvim-ts-autotag').setup()
+        end,
+    }
 
     use 'e-ink-colorscheme/e-ink.nvim'
 
     use 'flaviodelgrosso/min-theme.nvim'
 
-    use 'OXY2DEV/markview.nvim'
+    use { 'OXY2DEV/markview.nvim', opt = true, ft = 'markdown' }
 
     use {
         'esmuellert/codediff.nvim',
@@ -1282,13 +1703,12 @@ require('packer').startup(function(use)
 
     use {
         'folke/trouble.nvim',
+        opt = true,
+        cmd = 'Trouble',
         requires = { 'nvim-tree/nvim-web-devicons' },
-    }
-
-    use {
-        'williamboman/mason-lspconfig.nvim',
-        tag = 'v1.0.0',
-        requires = { 'williamboman/mason.nvim' },
+        config = function()
+            require('trouble').setup()
+        end,
     }
 
     if packer_bootstrap then
@@ -1299,477 +1719,147 @@ end)
 local function post_install_setup()
     setup_dashboard()
 
-    require('fzf-lua').setup({
-        winopts = {
-            height = 0.75,
-            width = 0.70,
-            row = 0.5,
-            col = 0.5,
-            border = "rounded",
-            preview = { delay = 150 },
-        },
-        previewers = {
-            builtin = {
-                syntax_limit_b = 1024 * 100,
-                extensions = {
-                    ["png"]  = { "chafa", "{file}" },
-                    ["jpg"]  = { "chafa", "{file}" },
-                    ["jpeg"] = { "chafa", "{file}" },
-                    ["gif"]  = { "chafa", "{file}" },
-                    ["webp"] = { "chafa", "{file}" },
-                    ["svg"]  = { "chafa", "{file}" },
-                },
-            },
-        },
-        files = {
-            prompt = 'Files❯ ',
-            file_icons = true,
-            git_icons = false,
-            cmd = "find . \\( -name .git -o -name node_modules -o -name dist -o -name build"
-                .. " -o -name __pycache__ -o -name .venv -o -name .cache \\) -prune"
-                .. " -o -type f -printf '%P\\n'",
-        },
-        grep = {
-            prompt = 'Grep❯ ',
-            file_icons = true,
-            git_icons = false,
-            grep_opts = "--binary-files=without-match --line-number --recursive --color=auto"
-                .. " --perl-regexp"
-                .. " --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=dist"
-                .. " --exclude-dir=build --exclude-dir=__pycache__ --exclude-dir=.venv"
-                .. " --exclude-dir=.cache -e",
-        },
+    vim.keymap.set("n", "<leader>a", function()
+        require("harpoon.mark").add_file()
+    end, {
+        desc = "Harpoon: add file",
     })
 
-    pcall(function()
-        require("mason").setup()
-    end)
-
-    pcall(function()
-        require('blink.cmp').setup({
-            keymap = {
-                preset = 'default',
-                ['<C-Space>'] = { 'show', 'show_documentation', 'hide_documentation' },
-                ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
-                ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
-                ['<C-n>'] = { 'select_next', 'fallback' },
-                ['<C-p>'] = { 'select_prev', 'fallback' },
-                ['<C-e>'] = { 'hide' },
-                ['<C-y>'] = { 'accept' },
-            },
-
-            completion = {
-                documentation = {
-                    auto_show = false,
-                },
-                menu = {
-                    auto_show = true,
-                    draw = {
-                        columns = { { "label", "label_description", gap = 1 } },
-                    },
-                },
-                list = {
-                    max_items = 10,
-                    selection = {
-                        preselect = false,
-                        auto_insert = true,
-                    },
-                },
-            },
-
-            sources = {
-                default = { 'lsp', 'path', 'snippets', 'buffer' },
-                providers = {
-                    lsp = {
-                        name = 'LSP',
-                        module = 'blink.cmp.sources.lsp',
-                        score_offset = 100,
-                    },
-                    path = {
-                        name = 'Path',
-                        module = 'blink.cmp.sources.path',
-                        score_offset = 10,
-                        opts = {
-                            trailing_slash = false,
-                        },
-                    },
-                    buffer = {
-                        name = 'Buffer',
-                        module = 'blink.cmp.sources.buffer',
-                        score_offset = 5,
-                    },
-                    snippets = {
-                        name = 'Snippets',
-                        module = 'blink.cmp.sources.snippets',
-                        score_offset = 15,
-                    },
-                },
-            },
-
-            snippets = {
-                preset = 'default',
-            },
-
-            fuzzy = {
-                implementation = 'prefer_rust_with_warning',
-            },
-        })
-    end)
-
-    require("mason-lspconfig").setup({
-        ensure_installed = {
-            "lua_ls",
-            "pyright",
-            "vtsls",
-        },
-        automatic_installation = true,
+    vim.keymap.set("n", "<C-e>", function()
+        require("harpoon.ui").toggle_quick_menu()
+    end, {
+        desc = "Harpoon: toggle menu",
     })
 
-    local lspconfig = require("lspconfig")
-    local capabilities = require('blink.cmp').get_lsp_capabilities()
-
-    require("mason-lspconfig").setup_handlers({
-        function(server_name)
-            lspconfig[server_name].setup({
-                capabilities = capabilities,
-            })
-        end,
-
-        ["lua_ls"] = function()
-            lspconfig.lua_ls.setup({
-                capabilities = capabilities,
-                settings = {
-                    Lua = {
-                        diagnostics = {
-                            globals = { "vim" },
-                        },
-                        workspace = {
-                            checkThirdParty = false,
-                            library = {
-                                vim.env.VIMRUNTIME,
-                            },
-                        },
-                        telemetry = {
-                            enable = false,
-                        },
-                    },
-                },
-            })
-        end,
-
-        ["pyright"] = function()
-            lspconfig.pyright.setup({
-                capabilities = capabilities,
-                settings = {
-                    python = {
-                        analysis = {
-                            typeCheckingMode = "basic",
-                            autoSearchPaths = true,
-                            useLibraryCodeForTypes = true,
-                        },
-                    },
-                },
-            })
-        end,
-
-        ["vtsls"] = function()
-            lspconfig.vtsls.setup({
-                capabilities = capabilities,
-                settings = {
-                    typescript = {
-                        inlayHints = {
-                            includeInlayParameterNameHints = 'all',
-                            includeInlayParameterNameHintsWhenArgumentMatchesName = false,
-                            includeInlayFunctionParameterTypeHints = true,
-                            includeInlayVariableTypeHints = true,
-                            includeInlayPropertyDeclarationTypeHints = true,
-                            includeInlayFunctionLikeReturnTypeHints = true,
-                            includeInlayEnumMemberValueHints = true,
-                        },
-                    },
-                    javascript = {
-                        inlayHints = {
-                            includeInlayParameterNameHints = 'all',
-                            includeInlayParameterNameHintsWhenArgumentMatchesName = false,
-                            includeInlayFunctionParameterTypeHints = true,
-                            includeInlayVariableTypeHints = true,
-                            includeInlayPropertyDeclarationTypeHints = true,
-                            includeInlayFunctionLikeReturnTypeHints = true,
-                            includeInlayEnumMemberValueHints = true,
-                        },
-                    },
-                },
-            })
-        end,
+    vim.keymap.set("n", "<leader>1", function()
+        require("harpoon.ui").nav_file(1)
+    end, {
+        desc = "Harpoon: file 1",
     })
 
-    pcall(function()
-        local mark = require("harpoon.mark")
-        local ui = require("harpoon.ui")
+    vim.keymap.set("n", "<leader>2", function()
+        require("harpoon.ui").nav_file(2)
+    end, {
+        desc = "Harpoon: file 2",
+    })
 
-        vim.keymap.set("n", "<leader>a", mark.add_file, {
-            desc = "Harpoon: add file",
-        })
+    vim.keymap.set("n", "<leader>3", function()
+        require("harpoon.ui").nav_file(3)
+    end, {
+        desc = "Harpoon: file 3",
+    })
 
-        vim.keymap.set("n", "<C-e>", ui.toggle_quick_menu, {
-            desc = "Harpoon: toggle menu",
-        })
+    vim.keymap.set("n", "<leader>4", function()
+        require("harpoon.ui").nav_file(4)
+    end, {
+        desc = "Harpoon: file 4",
+    })
 
-        vim.keymap.set("n", "<leader>1", function()
-            ui.nav_file(1)
-        end, {
-            desc = "Harpoon: file 1",
-        })
+    vim.keymap.set("n", "<leader>z", "<cmd>ZenMode<cr>", {
+        desc = "Zen Mode",
+    })
 
-        vim.keymap.set("n", "<leader>2", function()
-            ui.nav_file(2)
-        end, {
-            desc = "Harpoon: file 2",
-        })
+    vim.keymap.set("n", "<leader>cp", function()
+        require("oklch-color-picker").open_picker()
+    end, {
+        desc = "Open Color Picker",
+    })
 
-        vim.keymap.set("n", "<leader>3", function()
-            ui.nav_file(3)
-        end, {
-            desc = "Harpoon: file 3",
-        })
+    vim.keymap.set("n", "<leader>cP", function()
+        require("oklch-color-picker").pick_under_cursor()
+    end, {
+        desc = "Pick Color Under Cursor",
+    })
 
-        vim.keymap.set("n", "<leader>4", function()
-            ui.nav_file(4)
-        end, {
-            desc = "Harpoon: file 4",
-        })
-    end)
+    vim.defer_fn(function()
+        pcall(function()
+            local wk = require("which-key")
 
-    pcall(function()
-        local api = require("nvim-tree.api")
+            wk.setup({
+                preset = "helix",
+                delay = 300,
+            })
 
-        local function editor_wins()
-            local wins = {}
-            for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-                local buf = vim.api.nvim_win_get_buf(w)
-                if vim.api.nvim_win_get_config(w).relative == ""
-                    and vim.bo[buf].filetype ~= "NvimTree"
-                    and vim.bo[buf].buftype == "" then
-                    table.insert(wins, w)
-                end
-            end
-            return wins
-        end
+            wk.add({
+                -- Grupos principais
+                { "<leader>w",       group = "window/write" },
+                { "<leader>g",       group = "git" },
+                { "<leader>v",       group = "lsp" },
 
-        local function open_keep_tree()
-            local node = api.tree.get_node_under_cursor()
-            if not node then return end
+                -- Write / quit / arquivo
+                { "<leader>ww",      desc = "Write file" },
+                { "<leader>wq",      desc = "Quit" },
+                { "<leader>q",       desc = "Close tab" },
+                { "<leader>e",       desc = "Explorer (netrw)" },
+                { "<leader>n",       desc = "New file" },
 
-            if node.nodes then
-                api.node.open.edit()
-                return
-            end
+                -- Splits e navegação de janela
+                { "<leader>wv",      desc = "Vertical split" },
+                { "<leader>ws",      desc = "Horizontal split" },
+                { "<leader>wh",      desc = "Go to left window" },
+                { "<leader>wj",      desc = "Go to below window" },
+                { "<leader>wk",      desc = "Go to above window" },
+                { "<leader>wl",      desc = "Go to right window" },
 
-            local wins = editor_wins()
-            local first = #wins == 0
-                or (#wins == 1
-                    and vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(wins[1])) == ""
-                    and not vim.bo[vim.api.nvim_win_get_buf(wins[1])].modified)
+                -- Terminal / ferramentas externas
+                { "<leader>t",       desc = "Open terminal split (zsh)" },
+                { "<leader>i",       desc = "Open agy in vsplit" },
+                { "<leader>o",       desc = "Open opencode in vsplit" },
 
-            if first then
-                api.node.open.edit()
-            else
-                table.sort(wins, function(a, b)
-                    return vim.api.nvim_win_get_position(a)[2] > vim.api.nvim_win_get_position(b)[2]
-                end)
-                vim.api.nvim_set_current_win(wins[1])
-                vim.cmd("rightbelow vsplit " .. vim.fn.fnameescape(node.absolute_path))
-            end
+                -- Diffview / NvimTree / Undotree
+                { "<leader>d",       desc = "Diffview open" },
+                { "<leader>b",       desc = "Toggle NvimTree" },
+                { "<leader>u",       desc = "Toggle Undotree" },
 
-            api.tree.focus()
-        end
+                -- Tabs
+                { "<leader><Tab>",   desc = "Next tab" },
+                { "<leader><S-Tab>", desc = "Previous tab" },
+                { "<leader>N",       desc = "New tab" },
 
-        local function on_attach(bufnr)
-            api.config.mappings.default_on_attach(bufnr)
+                -- Git
+                { "<leader>gt",      desc = "Git status (fugitive)" },
+                { "<leader>gl",      desc = "Git log (fzf-lua)" },
+                { "<leader>gs",      desc = "Git status (fzf-lua)" },
+                { "<leader>gd",      desc = "Git branches (fzf-lua)" },
+                { "<leader>gb",      desc = "Git file history (fzf-lua)" },
+                { "<leader>gg",      desc = "Git Grep (fzf-lua)" },
+                { "<leader>gc",      desc = "Git commit" },
+                { "<leader>gm",      desc = "Git merge conflict" },
 
-            local function opts(desc)
-                return {
-                    desc = "nvim-tree: " .. desc,
-                    buffer = bufnr,
-                    noremap = true,
-                    silent = true,
-                    nowait = true
-                }
-            end
+                -- LSP
+                { "<leader>vww",     desc = "Workspace symbol" },
+                { "<leader>vd",      desc = "Open diagnostic float" },
+                { "<leader>vca",     desc = "Code action" },
+                { "<leader>vrr",     desc = "LSP references" },
+                { "<leader>vrn",     desc = "LSP rename" },
 
-            vim.keymap.set("n", "<CR>", open_keep_tree, opts("Open (1st normal, then right split)"))
-            vim.keymap.set("n", "<2-LeftMouse>", open_keep_tree, opts("Open (mouse)"))
-        end
+                -- Busca
+                { "<leader>f",       desc = "Find files (fzf-lua)" },
+                { "<leader>x",       desc = "Open directory (new tab)" },
+                { "<leader>s",       desc = "Fuzzy find in current buffer" },
+                { "<leader>a",       desc = "Harpoon: add file" },
+                { "<leader>1",       desc = "Harpoon: file 1" },
+                { "<leader>2",       desc = "Harpoon: file 2" },
+                { "<leader>3",       desc = "Harpoon: file 3" },
+                { "<leader>4",       desc = "Harpoon: file 4" },
 
-        require('nvim-tree').setup({
-            on_attach = on_attach,
-            disable_netrw = false,
-            hijack_netrw = false,
-            hijack_directories = {
-                enable = false,
-            },
-            view = {
-                width = 50,
-                side = 'left',
-            },
-            filters = {
-                dotfiles = false,
-                git_ignored = false,
-            },
-            update_focused_file = {
-                enable = true,
-            },
-        })
-    end)
+                { "<leader>T",       desc = "Trouble: diagnostics" },
+                { "<leader>lT",      desc = "Trouble: quickfix" },
 
-    pcall(function()
-        require('conform').setup({
-            formatters_by_ft = {
-                python = { 'ruff_format' },
-                javascript = { 'prettierd', 'prettier', stop_after_first = true },
-                typescript = { 'prettierd', 'prettier', stop_after_first = true },
-                javascriptreact = { 'prettierd', 'prettier', stop_after_first = true },
-                typescriptreact = { 'prettierd', 'prettier', stop_after_first = true },
-                json = { 'prettierd', 'prettier', stop_after_first = true },
-                css = { 'prettierd', 'prettier', stop_after_first = true },
-                lua = { 'stylua' },
-            },
-            format_on_save = {
-                timeout_ms = 1500,
-                lsp_format = 'fallback',
-            },
-        })
-    end)
+                -- Sessions
+                { "<leader>S",       group = "sessions" },
+                { "<leader>Ss",      desc = "Session: save" },
+                { "<leader>Sl",      desc = "Session: list/load" },
+                { "<leader>Sr",      desc = "Session: restore last" },
 
-    pcall(function()
-        require('nvim-ts-autotag').setup()
-    end)
+                -- Comment toggle
+                { "<leader>cm",      desc = "Toggle comment",              mode = "v" },
 
-    pcall(function()
-        require('trouble').setup()
-    end)
-
-    pcall(function()
-        require("zen-mode").setup({
-            plugins = {
-                options = { laststatus = 0 },
-                tmux = true,
-                kitty = { enabled = false, font = "+4" },
-                alacritty = { enabled = true, font = "18" },
-            },
-        })
-
-        vim.keymap.set("n", "<leader>z", "<cmd>ZenMode<cr>", {
-            desc = "Zen Mode",
-        })
-    end)
-
-    pcall(function()
-        require("oklch-color-picker").setup({
-            highlight_colors = { enable = true },
-            keymaps = { confirm = "<CR>" },
-        })
-
-        vim.keymap.set("n", "<leader>cp", function()
-            require("oklch-color-picker").open_picker()
-        end, {
-            desc = "Open Color Picker",
-        })
-
-        vim.keymap.set("n", "<leader>cP", function()
-            require("oklch-color-picker").pick_under_cursor()
-        end, {
-            desc = "Pick Color Under Cursor",
-        })
-    end)
-
-    pcall(function()
-        local wk = require("which-key")
-
-        wk.setup({
-            preset = "helix",
-            delay = 300,
-        })
-
-        wk.add({
-            -- Grupos principais
-            { "<leader>w",       group = "window/write" },
-            { "<leader>g",       group = "git" },
-            { "<leader>v",       group = "lsp" },
-
-            -- Write / quit / arquivo
-            { "<leader>ww",      desc = "Write file" },
-            { "<leader>wq",      desc = "Quit" },
-            { "<leader>q",       desc = "Close tab" },
-            { "<leader>e",       desc = "Explorer (netrw)" },
-            { "<leader>n",       desc = "New file" },
-
-            -- Splits e navegação de janela
-            { "<leader>wv",      desc = "Vertical split" },
-            { "<leader>ws",      desc = "Horizontal split" },
-            { "<leader>wh",      desc = "Go to left window" },
-            { "<leader>wj",      desc = "Go to below window" },
-            { "<leader>wk",      desc = "Go to above window" },
-            { "<leader>wl",      desc = "Go to right window" },
-
-            -- Terminal / ferramentas externas
-            { "<leader>t",       desc = "Open terminal split (zsh)" },
-            { "<leader>i",       desc = "Open agy in vsplit" },
-            { "<leader>o",       desc = "Open opencode in vsplit" },
-
-            -- Diffview / NvimTree / Undotree
-            { "<leader>d",       desc = "Diffview open" },
-            { "<leader>b",       desc = "Toggle NvimTree" },
-            { "<leader>u",       desc = "Toggle Undotree" },
-
-            -- Tabs
-            { "<leader><Tab>",   desc = "Next tab" },
-            { "<leader><S-Tab>", desc = "Previous tab" },
-            { "<leader>N",       desc = "New tab" },
-
-            -- Git
-            { "<leader>gt",      desc = "Git status (fugitive)" },
-            { "<leader>gl",      desc = "Git log (fzf-lua)" },
-            { "<leader>gs",      desc = "Git status (fzf-lua)" },
-            { "<leader>gd",      desc = "Git branches (fzf-lua)" },
-            { "<leader>gb",      desc = "Git file history (fzf-lua)" },
-            { "<leader>gg",      desc = "Git Grep (fzf-lua)" },
-            { "<leader>gc",      desc = "Git commit" },
-            { "<leader>gm",      desc = "Git merge conflict" },
-
-            -- LSP
-            { "<leader>vww",     desc = "Workspace symbol" },
-            { "<leader>vd",      desc = "Open diagnostic float" },
-            { "<leader>vca",     desc = "Code action" },
-            { "<leader>vrr",     desc = "LSP references" },
-            { "<leader>vrn",     desc = "LSP rename" },
-
-            -- Busca
-            { "<leader>f",       desc = "Find files (fzf-lua)" },
-            { "<leader>x",       desc = "Open directory (new tab)" },
-            { "<leader>s",       desc = "Fuzzy find in current buffer" },
-            { "<leader>a",       desc = "Harpoon: add file" },
-            { "<leader>1",       desc = "Harpoon: file 1" },
-            { "<leader>2",       desc = "Harpoon: file 2" },
-            { "<leader>3",       desc = "Harpoon: file 3" },
-            { "<leader>4",       desc = "Harpoon: file 4" },
-
-            { "<leader>T",       desc = "Trouble: diagnostics" },
-            { "<leader>lT",      desc = "Trouble: quickfix" },
-
-            -- Sessions
-            { "<leader>S",       group = "sessions" },
-            { "<leader>Ss",      desc = "Session: save" },
-            { "<leader>Sl",      desc = "Session: list/load" },
-            { "<leader>Sr",      desc = "Session: restore last" },
-
-            -- Comment toggle
-            { "<leader>cm",      desc = "Toggle comment",              mode = "v" },
-
-            -- Change binds
-            { "<leader>cb",      desc = "Change keybinds" },
-        })
-    end)
+                -- Change binds
+                { "<leader>cb",      desc = "Change keybinds" },
+            })
+        end)
+    end, 100)
 
     vim.cmd('hi statusline guibg=NONE')
 
@@ -2372,34 +2462,20 @@ local function post_install_setup()
     vim.keymap.set("n", "<leader>x", function() open_dir_picker(true) end,
         { desc = "Open directory (new tab)" })
 
-    pcall(function()
-        require('nvim-treesitter.configs').setup({
-            ensure_installed = {
-                "lua",
-                "vim",
-                "vimdoc",
-                "bash",
-                "json",
-                "javascript",
-                "typescript",
-                "html",
-                "css",
-                "markdown",
-                "elixir",
-                "python",
-            },
-            highlight = {
-                enable = true,
-                disable = ts_disable,
-            },
-            indent = {
-                enable = true,
-                disable = ts_disable,
-            },
-            sync_install = false,
-            auto_install = true,
-        })
-    end)
+    vim.keymap.set("n", "<leader>mk", function()
+        vim.cmd("silent write")
+
+        local content = table.concat(
+            vim.api.nvim_buf_get_lines(0, 0, -1, false),
+            "\n"
+        )
+
+        vim.fn.setreg("+", content)
+        vim.fn.jobstart({
+            "xdg-open",
+            "https://markdownlivepreview.com/"
+        }, { detach = true })
+    end, { desc = "Markdown Live Preview" })
 end
 
 if packer_bootstrap then
