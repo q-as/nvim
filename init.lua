@@ -200,11 +200,11 @@ local branch_cache = ""
 
 local function update_branch_cache()
     local ok, head = pcall(vim.fn.FugitiveHead)
-    branch_cache = (ok and head ~= "") and head or ""
+    branch_cache = (ok and type(head) == "string" and head ~= "") and head or ""
 end
 
 local function esc(s)
-    return (s:gsub("%%", "%%%%"))
+    return (tostring(s):gsub("%%", "%%%%"))
 end
 
 local function tab_dir(tabnr, buf)
@@ -2516,7 +2516,7 @@ local function dark()
     hl(0, 'MatchParen', { bg = '#3a3d41', bold = true })
     hl(0, 'Pmenu', { fg = '#d4d4d4', bg = '#252526' })
     hl(0, 'PmenuSel', { fg = '#ffffff', bg = '#04395e' })
-    hl(0, 'Comment', { fg = '#edc100' })
+    hl(0, 'Comment', { fg = '#875fff' })
     hl(0, 'Constant', { fg = '#4fc1ff' })
     hl(0, 'String', { fg = '#ce9178' })
     hl(0, 'Character', { fg = '#ce9178' })
@@ -3600,10 +3600,10 @@ function ColorMyPencils(color)
 
     --dark()
     --gruber()
-    --reverse()
+    reverse()
     --modus()
     --light()
-    light2()
+    --light2()
     --font_lock_mode()
     remove_all_italics()
 
