@@ -3285,7 +3285,7 @@ local function light()
     hl(0, 'ScrollbarHandle', { bg = c.line_nr })
 end
 
-local function light2()
+local function vim_vim()
     vim.opt.background = 'dark'
     vim.cmd.colorscheme('vim')
 
