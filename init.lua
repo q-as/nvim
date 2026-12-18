@@ -2978,7 +2978,7 @@ local function light()
 
     -- Paleta (vinda do tema nyxvamp obsidian do Helix)
     local c = {
-        bg        = '#f0e2b3',
+        bg        = '#f2df85',
         fg        = '#000000',
         cursor    = '#80ffa0',
         selection = '#e0e0d0',
@@ -3599,8 +3599,8 @@ function ColorMyPencils(color)
     end
 
     --dark()
-    --gruber()
-    reverse()
+    gruber()
+    --reverse()
     --modus()
     --light()
     --light2()
